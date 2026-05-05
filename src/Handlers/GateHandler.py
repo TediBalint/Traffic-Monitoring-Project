@@ -3,6 +3,7 @@ from typing import Optional
 import math
 import cv2 
 from Models import Gate
+import csv
     
 class GateHandler:
 
@@ -61,6 +62,28 @@ class GateHandler:
 
         return frame
     
+    def save_gates(self, file_path):
+        with open(file_path, "w", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow([
+                "gate_id", "label",
+                "x1", "y1", "x2", "y2",
+                "is_entry",
+            ])
+
+            for gate in self.gates.values():
+               gate.to_csv(writer)
+
+    def load_gates(self, file_path):
+        gates = {}
+        with open(file_path, "r", newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                gate = Gate.from_csv(row)
+                gates[gate.gate_id] = gate
+
+        self.gates = gates
+
     def _unselect_gate(self):
         if self.selected_gate_id is not None:
             prev_gate = self.gates.get(self.selected_gate_id)

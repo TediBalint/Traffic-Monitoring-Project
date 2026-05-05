@@ -45,7 +45,7 @@ class Tracker:
         df = pd.DataFrame([asdict(e) for e in self.crossing_data])
         df.to_csv(path, index=False)
 
-    def is_moving(self, track_id):
+    def has_moved(self, track_id):
         return self.objects[track_id].max_diff >= self.config.max_diff_threshold
 
     def _is_valid_gate(self, gate: Gate, obj: BoxObject):

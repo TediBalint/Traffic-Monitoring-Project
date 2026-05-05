@@ -76,3 +76,23 @@ class Gate:
 
     def is_clicked(self, point: tuple[int, int], threshold: int = 10) -> bool:
         return self._distance_to_point(point) <= threshold
+
+    def to_csv(self, writer):
+        writer.writerow([
+            self.gate_id,
+            self.label,
+            self.p1[0], self.p1[1],
+            self.p2[0], self.p2[1],
+            self.is_entry
+        ])
+    
+    @staticmethod
+    def from_csv(row):
+        gate = Gate(
+            p1=(int(row["x1"]), int(row["y1"])),
+            p2=(int(row["x2"]), int(row["y2"])),
+            label=row["label"],
+            is_entry=row["is_entry"] == "True",
+        )
+        gate.gate_id = int(row["gate_id"])
+        return gate

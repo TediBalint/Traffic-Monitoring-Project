@@ -11,7 +11,7 @@ class BasicConfig:
 class FrameHandlerConfig:
     tracker: str = "bytetrack.yaml"
     imgsz: int = 1280
-    conf: float = 0.4
+    conf: float = 0.2
     frame_size: tuple[int, int] = (1280, 720)
 
 @dataclass(frozen=True)

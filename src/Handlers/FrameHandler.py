@@ -4,7 +4,7 @@ from ultralytics import YOLO
 from .BoxHandler import BoxHandler
 from .GateHandler import GateHandler
 from Models import FrameHandlerConfig
-
+import numpy as np
 
 class FrameHandler:
     def __init__(self, capture: cv2.VideoCapture, model: YOLO, 
@@ -31,7 +31,6 @@ class FrameHandler:
         display = cv2.resize(frame, self.config.frame_size)
 
         results = self._get_results(frame)
-
         if results.boxes.id is None:
             display = cv2.resize(frame, self.config.frame_size)        
         else:
@@ -58,7 +57,26 @@ class FrameHandler:
             conf=self.config.conf
         )[0]
 
-    
+
+    def draw_all_paths(self, frame):
+        for tracked_obj in self.box_handler.tracker.objects.values():
+            positions = tracked_obj.position_history
+            if len(positions) < 2 or not self.box_handler.tracker.has_moved(tracked_obj.track_id):
+                continue
+
+            points = (np.array(
+                [pos.int_pos for pos in positions],
+                dtype=np.int32
+            ))
+
+            cv2.polylines(
+                frame,
+                [points],
+                isClosed=False,
+                color=(255, 0, 0),
+                thickness=1
+        )
+
     def _handle_fps(self, frame):
         self.frame_count += 1
         elapsed = time.time() - self.start_time
