@@ -1,6 +1,6 @@
-from dataclasses import dataclass, field, asdict
+from dataclasses import asdict
 import pandas as pd
-from Models import BoxObject, CrossingEvent, ObjectPosition, TrackerConfig, Gate
+from Models import BoxObject, CrossingEvent, ObjectPosition, TrackerConfig, Gate, BasicConfig
 
 class Tracker:
     def __init__(self, config: TrackerConfig, gates: dict[int, Gate]):
@@ -23,7 +23,7 @@ class Tracker:
             curr = (curr_x, curr_y)            
 
             for gate in self.gates.values():
-                if self._did_cross_gate(last, curr, gate.p1, gate.p2):
+                if all((self._did_cross_gate(last, curr, gate.p1, gate.p2), self._is_valid_gate(gate, obj))):
                     self.on_gate_cross(track_id, frame_id, gate)
 
         obj.position_history.append(curr_position)
@@ -32,7 +32,13 @@ class Tracker:
     def on_gate_cross(self, track_id: int, frame_id: int, gate: Gate):
         obj = self.objects[track_id]
         avg_conf = sum([pos.conf for pos in obj.position_history]) / len(obj.position_history)
-        self.crossing_data.append(CrossingEvent(track_id, frame_id, frame_id / 30, obj.label, gate.label, gate.is_entry, avg_conf))
+        self.crossing_data.append(CrossingEvent(track_id, gate.gate_id, frame_id, frame_id / BasicConfig.FPS, obj.label, gate.label, gate.is_entry, avg_conf))
+        if gate.is_entry:
+            obj.entry_frame_id = frame_id
+            obj.entry_gate_id = gate.gate_id
+        else:
+            obj.exit_frame_id = frame_id
+            obj.exit_gate_id = gate.gate_id
         print(f"{obj.label} {track_id} crossed {gate.text}")
 
     def save_gate_crosses(self, path):
@@ -42,6 +48,9 @@ class Tracker:
     def is_moving(self, track_id):
         return self.objects[track_id].max_diff >= self.config.max_diff_threshold
 
+    def _is_valid_gate(self, gate: Gate, obj: BoxObject):
+        return all((obj.entry_frame_id is None or not gate.is_entry, obj.exit_frame_id is None or gate.is_entry))
+    
     def _orientation(self, a, b, c):
         return (c[1]-a[1]) * (b[0]-a[0]) - (b[1]-a[1]) * (c[0]-a[0])
     

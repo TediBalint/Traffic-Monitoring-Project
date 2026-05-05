@@ -1,12 +1,18 @@
 from dataclasses import dataclass
 
+class BasicConfig:
+    FPS = 30
+    VIDEO_PATH = "./data/data.mov"
+    MODEL_PATH = "./data/models/yolo11m.pt"
+    START_TIME_SEC = int(3 * 60 * 60)
+    CV2RENDER = False
+
 @dataclass(frozen=True)
 class FrameHandlerConfig:
     tracker: str = "bytetrack.yaml"
     imgsz: int = 1280
     conf: float = 0.4
     frame_size: tuple[int, int] = (1280, 720)
-
 
 @dataclass(frozen=True)
 class GateConfig:

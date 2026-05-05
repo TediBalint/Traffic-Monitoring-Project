@@ -1,5 +1,4 @@
 import cv2
-import math
 from .Tracker import Tracker
 
 class BoxHandler:
@@ -13,7 +12,7 @@ class BoxHandler:
         self.box = box
         if not self.set_pos():
             return False
-        self.set_movement(frame_id, box.conf.item())
+        self.tracker.track(self.track_id, frame_id, self.curr_x_scaled, self.curr_y_scaled, box.conf.item(), self.label)
         self.draw(frame)
         return True
 
@@ -36,10 +35,7 @@ class BoxHandler:
 
         self.bound_box = (x1, y1, x2, y2)
 
-        return True
-
-    def set_movement(self, frame_id, conf):
-        self.tracker.track(self.track_id, frame_id, self.curr_x_scaled, self.curr_y_scaled, conf, self.label)
+        return True        
     
     def draw(self, frame):
         if self.tracker.is_moving(self.track_id):
