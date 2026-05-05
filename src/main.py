@@ -2,7 +2,7 @@ import cv2
 from ultralytics import YOLO
 from Handlers import BoxHandler, FrameHandler, GateHandler, Tracker
 from Models import TrackerConfig, FrameHandlerConfig
-from GUI import GUI
+from GUI import App
 
 VIDEO_PATH = "./data/data.mov"
 MODEL_PATH = "./data/models/yolo11m.pt"
@@ -25,7 +25,7 @@ box_handler = BoxHandler(model.names, tracker)
 frame_handler = FrameHandler(capture, model, frame_handler_config, box_handler, gate_handler, CV2RENDER)
 
 if not CV2RENDER:
-    gui = GUI(capture, frame_handler, gate_handler)
+    gui = App(capture, frame_handler, gate_handler)
     gui.run()
 else:
     while True:

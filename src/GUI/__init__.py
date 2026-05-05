@@ -1,1 +1,1 @@
-from .GUI import GUI
+from .App import App
