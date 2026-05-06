@@ -4,7 +4,7 @@ class BasicConfig:
     FPS = 30
     VIDEO_PATH = "./data/data.mov"
     MODEL_PATH = "./data/models/yolo11m.pt"
-    START_TIME_SEC = int(3 * 60 * 60)
+    START_TIME_SEC = int(2.5 * 60 * 60)
     CV2RENDER = False
 
 @dataclass(frozen=True)

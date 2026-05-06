@@ -22,12 +22,14 @@ class FrameHandler:
         self.curr_fps = 0
         self.frame_count = 0
 
+        self.render_trajectory = False
+
     def handle_frame(self):
         ret, frame = self.capture.read()
         if not ret:
             return None
         
-        self.frame_id += 1
+        self.frame_id = int(self.capture.get(cv2.CAP_PROP_POS_FRAMES))
         display = cv2.resize(frame, self.config.frame_size)
 
         results = self._get_results(frame)
@@ -39,6 +41,8 @@ class FrameHandler:
             display = cv2.resize(frame, self.config.frame_size)
         self._handle_fps(display)
         display = self.gate_handler.draw_gates(display)
+        if self.render_trajectory:
+            self.draw_all_paths(display)
 
         if self.render:
             cv2.imshow("Demo", display)
