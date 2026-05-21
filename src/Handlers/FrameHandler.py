@@ -25,29 +25,60 @@ class FrameHandler:
         self.render_trajectory = False
 
     def handle_frame(self):
-        ret, frame = self.capture.read()
-        if not ret:
+        frame, box_render_data = self._read_and_process_frame(include_render_data=True)
+        if frame is None:
             return None
-        
-        self.frame_id = int(self.capture.get(cv2.CAP_PROP_POS_FRAMES))
-        display = cv2.resize(frame, self.config.frame_size)
 
-        results = self._get_results(frame)
-        if results.boxes.id is None:
-            display = cv2.resize(frame, self.config.frame_size)        
-        else:
-            for box in results.boxes:
-                self.box_handler.handle_box(box, frame, self.frame_id)
-            display = cv2.resize(frame, self.config.frame_size)
-        self._handle_fps(display)
-        display = self.gate_handler.draw_gates(display)
-        if self.render_trajectory:
-            self.draw_all_paths(display)
+        display = self._render_frame(frame, box_render_data)
 
         if self.render:
             cv2.imshow("Demo", display)
             if cv2.waitKey(1) & 0xFF == ord("q"):
                 return None
+
+        return display
+
+    def process_frame_only(self):
+        frame, _ = self._read_and_process_frame(include_render_data=False)
+        return frame is not None
+
+    def _read_and_process_frame(self, include_render_data: bool):
+        ret, frame = self.capture.read()
+        if not ret:
+            return None, None
+
+        self.frame_id = int(self.capture.get(cv2.CAP_PROP_POS_FRAMES))
+        results = self._get_results(frame)
+        box_render_data = self._process_results(results, frame=frame, include_render_data=include_render_data)
+        return frame, box_render_data
+
+    def _process_results(self, results, frame=None, include_render_data: bool = True):
+        box_render_data = []
+        if results.boxes.id is None:
+            return box_render_data
+
+        for box in results.boxes:
+            render_data = self.box_handler.process_box(
+                box,
+                self.frame_id,
+                frame=frame,
+                include_render_data=include_render_data,
+            )
+            if include_render_data and render_data is not None:
+                box_render_data.append(render_data)
+
+        return box_render_data
+
+    def _render_frame(self, frame, box_render_data):
+        render_source = frame.copy()
+        for render_data in box_render_data:
+            self.box_handler.draw(render_source, render_data)
+
+        display = cv2.resize(render_source, self.config.frame_size)
+        self._handle_fps(display)
+        display = self.gate_handler.draw_gates(display)
+        if self.render_trajectory:
+            self.draw_all_paths(display)
 
         return display
     
