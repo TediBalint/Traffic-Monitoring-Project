@@ -1,6 +1,6 @@
 """Scores plain ByteTrack and each improvement on the whole video against DataFromSky.
 
-Usage: .venv/bin/python -m pipeline.compare_steps
+Usage: python -m pipeline.compare_steps
 Writes data/tracks/<video>/steps.csv.
 """
 from concurrent.futures import ProcessPoolExecutor

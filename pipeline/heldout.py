@@ -1,6 +1,6 @@
 """Saves the held-out frames as images and runs detectors on them.
 
-Usage: .venv/bin/python -m pipeline.heldout <val or test> [run name]
+Usage: python -m pipeline.heldout <val or test> [run name]
 Extracts the frames of both parts, but runs detectors only on the part you name: the two references, and the
 fine-tuned network of a training run if given. Results that were saved before are kept, except for a training run.
 """

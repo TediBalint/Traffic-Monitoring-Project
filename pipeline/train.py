@@ -1,6 +1,6 @@
 """Fine-tunes YOLOX-m at 640 px on the training set, scoring every epoch on validation.
 
-Usage: .venv/bin/python -m pipeline.train <run name>
+Usage: python -m pipeline.train <run name>
 Writes data/models/yolox_m_<run name>.pth (best epoch) and data/training/<video>/<run name>.csv (scores per epoch).
 A run that was stopped continues after its last finished epoch when started again with the same name.
 """

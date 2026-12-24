@@ -1,6 +1,6 @@
 """Turns the saved boxes of a whole video into trajectories, and measures how long each step takes.
 
-Usage: .venv/bin/python -m pipeline.build_tracks
+Usage: python -m pipeline.build_tracks
 Needs the boxes from pipeline.detect_video. Writes data/tracks/<video>/trajectories.parquet, one row per vehicle and
 frame, and timing.json.
 """
@@ -11,7 +11,9 @@ from pathlib import Path
 import pandas as pd
 
 from pipeline.detect_video import OUTPUT as DETECTIONS
+from pipeline.export import save_tracking_log
 from pipeline.join import join_pieces
+from pipeline.split import FPS
 from pipeline.track import link_boxes
 from pipeline.trajectories import finish, to_tracks
 
@@ -33,7 +35,7 @@ def main() -> None:
     marks.append(time.perf_counter())
     trajectories = finish(joined)
     marks.append(time.perf_counter())
-    trajectories.to_parquet(DETECTIONS.parent / "trajectories.parquet")
+    save_tracking_log(trajectories, DETECTIONS.parent / "trajectories.parquet", IMAGE_SIZE, FPS)
     marks.append(time.perf_counter())
 
     steps = ["reading boxes", "tracking", "joining pieces", "filtering, classes and gaps", "saving"]

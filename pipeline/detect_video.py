@@ -1,6 +1,6 @@
 """Runs the fine-tuned detector on every frame of a video and saves the boxes, so tracking can be tested without it.
 
-Usage: .venv/bin/python -m pipeline.detect_video
+Usage: python -m pipeline.detect_video
 Works in parts of ten minutes. Finished parts are kept, so a stopped run continues where it was.
 """
 import json

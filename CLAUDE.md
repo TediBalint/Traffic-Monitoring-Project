@@ -8,7 +8,8 @@ Offline pipeline that turns traffic video into vehicle trajectories, similar to 
 
 ## Approach
 - Start basic, measure, then improve only what the scores show is weak.
-- Detector baseline (done): YOLOX-m at 640 px, fine-tuned on boxes from a slower teacher (YOLOX-x at 640 and 1280 merged) with DataFromSky classes: `data/models/yolox_m_finetuned.pth`. Tracking baseline (done): ByteTrack, joining of broken pieces and a moving-only filter. Next: a second camera, and export. Counting at gates is not part of this project.
+- Detector baseline (done): YOLOX-m at 640 px, fine-tuned on boxes from a slower teacher (YOLOX-x at 640 and 1280 merged) with DataFromSky classes: `data/models/yolox_m_finetuned.pth`. Tracking baseline (done): ByteTrack, joining of broken pieces and a moving-only filter. Next: a second camera.
+- Viewer baseline (done): `frontend/`, a web page that loads the tracking log and the video, and counts vehicles at gates. The pipeline only makes trajectories; everything about gates belongs in the viewer.
 - Speed is crucial: measure it with every change to the detector.
 - Dependencies must be free for closed-source use (Apache, MIT, BSD). **Do not use Ultralytics code or weights (AGPL-3.0)** in new code. TensorRT is the one exception: free to use, but under NVIDIA's own licence.
 - About 4 TB of video is available, so compute is the limit, not data. Train on small, varied samples; don't process everything by default.
@@ -16,12 +17,15 @@ Offline pipeline that turns traffic video into vehicle trajectories, similar to 
 ## Repo state
 - `src/`: old prototype (Ultralytics YOLO11, ByteTrack and an OpenCV GUI). It is being replaced, so don't extend it. The gate-crossing maths in `src/Handlers/Tracker.py` is worth keeping.
 - `progress.md`: approaches tried and their results. `ideas.md`: approaches not tried yet. Keep both up to date, with no implementation details in either.
-- `pipeline/`: the new code. `labels.py`, `decode.py`, `detect.py` (YOLOX and YOLOv9), `accelerate.py` (TensorRT), `split.py`, `benchmark.py` and `evaluate.py`. Run with `.venv/bin/python`; setup is in `requirements.txt`, weights go in `data/models/`.
+- `pipeline/`: the new code. `labels.py`, `decode.py`, `detect.py` (YOLOX and YOLOv9), `accelerate.py` (TensorRT), `split.py`, `benchmark.py` and `evaluate.py`. Run with the conda environment `traffic` (`~/miniconda3/envs/traffic/bin/python`); setup is in `requirements.txt`, weights go in `data/models/`.
 - `data/benchmark/<video>/`: saved boxes per model, frames as JPEG and timings, from `python -m pipeline.benchmark`. `YOLOX-x both.parquet` is the teacher for distillation.
 - `pipeline/dataset.py` builds `data/training/<video>/objects.parquet`: one row per box. `status` is `train`, or the reason to ignore that area. Tracks rejected by eye are in `pipeline/reviews/`.
 - `python -m pipeline.train <run>` fine-tunes (`training_data.py` loads and augments, `student.py` is the network and loss) and resumes a stopped run. Start it with `setsid nohup`, or it dies with the session. `python -m pipeline.heldout val <run>` saves its boxes in `data/heldout/<video>/`.
 - Tracking, in order: `python -m pipeline.detect_video` (boxes for every frame), then `python -m pipeline.build_tracks`, which uses `track.py` (ByteTrack), `join.py` (broken pieces) and `trajectories.py` (moving only, class, gaps). Hidden positions are filled in and marked `estimated`.
 - `data/tracks/<video>/`: saved boxes, `trajectories.parquet` (the result) and timings. `score_tracks.py` computes HOTA and IDF1; `python -m pipeline.compare_steps` scores each improvement (about 5 minutes).
+- `pipeline/export.py` writes the tracking log (`trajectories.parquet`). Its metadata key `tracking_log` holds the video size, fps and where the box centre is; the viewer needs it.
+- `frontend/`: React and TypeScript, built into one file, `frontend/traffic-viewer.html`, that opens in Chrome or Edge without a server. Change the code in `frontend/src/`, then run `npm test` and `npm run build` in `frontend/`. Node comes from the conda environment `frontend` (`~/miniconda3/envs/frontend/bin`).
+  - Counting (`gates.ts`, `statistics.ts`) has no interface code in it. Vehicles are counted by the middle of their box, once per gate and direction.
 - `data processing/tracking evaluation.ipynb`: our trajectories against DataFromSky's on the whole video.
 - `data processing/fine-tuning evaluation.ipynb`: validation and test results of the fine-tuned detector.
 - `data processing/training set analysis.ipynb`: plots and sample sheets of that training set.
@@ -53,5 +57,5 @@ Use DataFromSky's exact names. Present in the sample: Car, Van, Light Truck, Hea
 ## Working on this machine
 - WSL2 with about 7 GB RAM: never hold long clips as full-colour float arrays, and keep parallel video decoding small.
 - `nvidia-smi` is at `/usr/lib/wsl/lib/nvidia-smi`, not on PATH. `ffmpeg` is not installed; PyAV works.
-- System `python3` cannot create virtual environments (no `ensurepip`); `~/miniconda3/bin/python -m venv` works.
+- Python environments come from Miniconda (`~/miniconda3/bin/conda`). Create them from conda-forge (`--override-channels -c conda-forge`), because the default channel has commercial licence terms. Install the packages with pip.
 - Sample short clips by seeking; don't decode the full video just to check something.

@@ -35,6 +35,13 @@ Things we have not tried yet. When one is tried, move the result to `progress.md
 - A better way to recognise new cars on car transporters: the simple rule found too few.
 - Leave out areas such as parking lots and petrol stations, chosen per camera.
 
+## Viewer
+- Correct mistakes by hand: change a class, remove a vehicle, join two tracks.
+- Gates with corners, for roads that a straight line does not fit.
+- A printable report, or an Excel file in the layout of the Hungarian count sheets.
+- Start the pipeline from the viewer, with a detector that also runs without TensorRT.
+- Several recordings of one junction added up into one count.
+
 ## Evaluation
 - Hand-check a small set of frames to measure real false alarms.
 - Test on a camera the model has never seen.

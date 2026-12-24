@@ -1,6 +1,6 @@
 """Builds detector training data: teacher boxes with DataFromSky classes, plus areas to ignore.
 
-Usage: .venv/bin/python -m pipeline.dataset
+Usage: python -m pipeline.dataset
 """
 from itertools import product
 from pathlib import Path

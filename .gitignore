@@ -40,3 +40,7 @@ DataSky.ini
 
 # Logs
 *.log
+
+# Frontend
+node_modules/
+.vite/

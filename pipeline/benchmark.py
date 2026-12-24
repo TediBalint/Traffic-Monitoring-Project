@@ -1,6 +1,6 @@
 """Runs every pretrained detector on the training part of a video and saves boxes, images and timings.
 
-Usage: .venv/bin/python -m pipeline.benchmark
+Usage: python -m pipeline.benchmark
 """
 import json
 import time

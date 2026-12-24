@@ -1,4 +1,7 @@
-# Install PyTorch first: pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
+# Create the environment first:
+#   conda create -n traffic --override-channels -c conda-forge python=3.14 pip
+#   conda activate traffic
+# Then PyTorch: pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
 # Then this file, then the two detectors (no Ultralytics code):
 #   pip install --no-deps --no-build-isolation git+https://github.com/Megvii-BaseDetection/YOLOX@6ddff4824372906469a7fae2dc3206c7aa4bbaee
 #   pip install --no-deps --no-build-isolation git+https://github.com/MultimediaTechLab/YOLO@c4cb5f6f56102eceeaa7d75e23e1125cd0373eaf
@@ -9,6 +12,8 @@ pyarrow
 scipy
 matplotlib
 ipykernel
+nbclient
+nbformat
 setuptools
 wheel
 # TensorRT inference (NVIDIA licence, not open source)
