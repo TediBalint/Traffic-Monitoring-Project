@@ -4,18 +4,21 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from pipeline.job import save_table
+
 METADATA_FIELDS = 10
 FIELDS_PER_POINT = 5  # x, y, speed, acceleration, time
 
 
 def load_labels(csv_path: Path, fps: float) -> pd.DataFrame:
     """Return one row per labelled object per frame: track_id, type, frame, x, y."""
-    cache_path = csv_path.with_suffix(".parquet")
+    # Not just .parquet: that is what our own tracking log is called, and frame numbers depend on the frame rate.
+    cache_path = csv_path.with_name(f"{csv_path.stem} labels {fps:g} fps.parquet")
     if cache_path.exists() and cache_path.stat().st_mtime > csv_path.stat().st_mtime:
         return pd.read_parquet(cache_path)
 
     labels = _parse_csv(csv_path, fps)
-    labels.to_parquet(cache_path)
+    save_table(labels, cache_path)
     return labels
 
 

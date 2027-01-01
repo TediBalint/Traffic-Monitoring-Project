@@ -12,12 +12,10 @@ import pandas as pd
 
 from pipeline.detect_video import OUTPUT as DETECTIONS
 from pipeline.export import save_tracking_log
+from pipeline.job import FPS, IMAGE_SIZE
 from pipeline.join import join_pieces
-from pipeline.split import FPS
 from pipeline.track import link_boxes
 from pipeline.trajectories import finish, to_tracks
-
-IMAGE_SIZE = (1280, 720)
 
 
 def load_detections(folder: Path = DETECTIONS) -> pd.DataFrame:
@@ -27,6 +25,8 @@ def load_detections(folder: Path = DETECTIONS) -> pd.DataFrame:
 def main() -> None:
     marks = [time.perf_counter()]
     detections = load_detections()
+    if detections.empty:
+        raise RuntimeError("No vehicles were found in this video")
     marks.append(time.perf_counter())
     track_ids = link_boxes(detections)
     marks.append(time.perf_counter())
@@ -34,6 +34,8 @@ def main() -> None:
     joined = join_pieces(pieces, IMAGE_SIZE)
     marks.append(time.perf_counter())
     trajectories = finish(joined)
+    if trajectories.empty:
+        raise RuntimeError("No moving vehicles were found in this video")
     marks.append(time.perf_counter())
     save_tracking_log(trajectories, DETECTIONS.parent / "trajectories.parquet", IMAGE_SIZE, FPS)
     marks.append(time.perf_counter())

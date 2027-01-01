@@ -10,11 +10,11 @@ import pandas as pd
 from scipy.spatial import cKDTree
 
 from pipeline.evaluate import match_table
+from pipeline.job import LABELS, VIDEO, save_table
 from pipeline.labels import load_labels
 from pipeline.split import FPS
 
-VIDEO_NAME = "2023-05-12-Tesco-83"
-LABELS = Path("data/trajectories.csv")
+VIDEO_NAME = VIDEO.stem
 BENCHMARK = Path("data/benchmark") / VIDEO_NAME
 EXCLUDED_TRACKS = Path("pipeline/reviews") / f"{VIDEO_NAME}.csv"
 OUTPUT = Path("data/training") / VIDEO_NAME
@@ -36,6 +36,11 @@ MIN_NEIGHBOURS = 5  # with fewer nearby boxes there is nothing to compare with, 
 MAX_SIZE_RATIO = 2.0  # how far width or height may be from similar boxes nearby
 DEFAULT_SIZE = 60.0  # pixels, for a class without a single box to learn a size from
 CORNERS = ["x1", "y1", "x2", "y2"]
+
+
+def load_excluded_tracks() -> set[int]:
+    """Return the tracks rejected by eye. A video that nobody reviewed has none."""
+    return set(pd.read_csv(EXCLUDED_TRACKS).track_id) if EXCLUDED_TRACKS.exists() else set()
 
 
 def build(labels: pd.DataFrame, teacher: pd.DataFrame, excluded_tracks: set[int]) -> pd.DataFrame:
@@ -105,11 +110,10 @@ def main() -> None:
     labels = load_labels(LABELS, FPS)
     labels = labels[labels.frame.isin(frames.frame)]
     teacher = pd.read_parquet(BENCHMARK / f"{TEACHER}.parquet")
-    excluded = set(pd.read_csv(EXCLUDED_TRACKS).track_id) if EXCLUDED_TRACKS.exists() else set()
 
-    objects = build(labels, teacher, excluded)
+    objects = build(labels, teacher, load_excluded_tracks())
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    objects.to_parquet(OUTPUT / "objects.parquet")
+    save_table(objects, OUTPUT / "objects.parquet")
     print(pd.crosstab(objects.type.astype(object).fillna("(no label)"), objects.status))
 
 

@@ -1,10 +1,11 @@
 """Divides a video into training, validation and test parts by whole blocks of time."""
 import numpy as np
 
-FPS = 30
-HOUR = 3600 * FPS
+from pipeline.job import FPS, FRAMES
+
+HOUR = min(3600 * FPS, FRAMES)  # a shorter video is divided as if it were one hour
 # Held-out minutes of every hour. Chosen from label counts, because here both parts get some of every rare class.
-BLOCK_START, BLOCK_END = 38 * 60 * FPS, 48 * 60 * FPS
+BLOCK_START, BLOCK_END = HOUR * 38 // 60, HOUR * 48 // 60
 GUARD = 30 * FPS  # skipped around held-out blocks, so the same vehicles are not on both sides
 
 

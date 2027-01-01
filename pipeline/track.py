@@ -9,6 +9,8 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import linear_sum_assignment
 
+from pipeline.job import report
+
 IMPOSSIBLE = 1e3
 # Uncertainty of position and speed, relative to the size of the box. Values from the paper's code.
 POSITION_NOISE, SPEED_NOISE = 1 / 20, 1 / 160
@@ -108,6 +110,7 @@ def link_boxes(detections: pd.DataFrame, settings: TrackerSettings = TrackerSett
     borders = np.searchsorted(frames, np.arange(first, last + 2))
 
     for frame in range(first, last + 1):
+        report((frame - first) / (last + 1 - first))
         rows = np.arange(borders[frame - first], borders[frame - first + 1])
         strong = rows[scores[rows] >= settings.confident]
         weak = rows[(scores[rows] >= settings.lowest) & (scores[rows] < settings.confident)]

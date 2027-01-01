@@ -15,13 +15,14 @@ import pandas as pd
 
 from pipeline.benchmark import BATCH, LABELS, LOWEST_SCORE, MODELS, VIDEO, choose_frames, load_batches, to_table
 from pipeline.detect import Detector, YoloxDetector, merge_detections
+from pipeline.job import report, save_table
 from pipeline.labels import load_labels
 from pipeline.split import FPS
 
 OUTPUT = Path("data/heldout") / VIDEO.stem
 IMAGES = OUTPUT / "images"
 FRAMES = OUTPUT / "frames.parquet"
-STEP = FPS  # one frame per second
+STEP = round(FPS)  # one frame per second
 READERS = 6
 
 
@@ -31,7 +32,10 @@ def extract_frames() -> None:
         return
     IMAGES.mkdir(parents=True, exist_ok=True)
     frames = choose_frames(load_labels(LABELS, FPS), ["val", "test"], STEP)
-    saved = sum(len(indices) for indices, _ in load_batches(frames.frame.tolist(), IMAGES))
+    saved = 0
+    for indices, _ in load_batches(frames.frame.tolist(), IMAGES):
+        saved += len(indices)
+        report(saved / len(frames))
     if saved != len(frames):
         raise RuntimeError(f"Only {saved} of {len(frames)} frames could be read")
     frames.to_parquet(FRAMES)
@@ -68,7 +72,7 @@ def main() -> None:
     chosen = frames.frame[frames.split == split].to_numpy()
 
     def save_boxes(name: str, detectors: list[Detector]) -> None:
-        detect_saved(detectors, chosen).to_parquet(OUTPUT / f"{split} {name}.parquet")
+        save_table(detect_saved(detectors, chosen), OUTPUT / f"{split} {name}.parquet")
 
     if not (OUTPUT / f"{split} YOLOX-m 640.parquet").exists():
         save_boxes("YOLOX-m 640", [YoloxDetector(MODELS / "yolox_m.pth", 640, tensorrt_batch=BATCH)])

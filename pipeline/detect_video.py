@@ -5,20 +5,16 @@ Works in parts of ten minutes. Finished parts are kept, so a stopped run continu
 """
 import json
 import time
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from pipeline.decode import read_batches
 from pipeline.detect import YoloxDetector
-from pipeline.split import FPS
+from pipeline.job import FPS, FRAMES, TRACKS, VIDEO, WEIGHTS, report, save_table
 
-VIDEO = Path("data/2023-05-12-Tesco-83.mov")
-WEIGHTS = Path("data/models/yolox_m_finetuned.pth")
-OUTPUT = Path("data/tracks") / VIDEO.stem / "detections"
-FRAMES = 6 * 3600 * FPS + 60 * FPS  # a little more than the video has; reading stops at its end
-PART = 600 * FPS
+OUTPUT = TRACKS / "detections"
+PART = round(600 * FPS)
 BATCH = 16
 LOWEST_SCORE = 0.05
 
@@ -40,6 +36,7 @@ def detect_part(detector: YoloxDetector, start: int) -> tuple[pd.DataFrame, dict
         last = time.perf_counter()
         detecting += last - now
         count += len(indices)
+        report(indices[-1] / FRAMES)
     if not count:
         return pd.DataFrame(), {}
     table = pd.DataFrame(np.concatenate(boxes).astype(np.float32), columns=["x1", "y1", "x2", "y2"])
@@ -55,13 +52,13 @@ def main() -> None:
         detector.detect(np.zeros((BATCH, 720, 1280, 3), dtype=np.uint8), LOWEST_SCORE)
     for start in range(0, FRAMES, PART):
         path = OUTPUT / f"{start:07d}.parquet"
-        if path.exists():
+        if path.exists() and path.stat().st_mtime > WEIGHTS.stat().st_mtime:
             continue
         table, seconds = detect_part(detector, start)
         if not seconds:
             break
         (OUTPUT / f"{start:07d}.json").write_text(json.dumps(seconds))
-        table.to_parquet(path)
+        save_table(table, path)
         print(f"{start / FPS / 60:.0f} min: {seconds['frames'] / seconds['total']:.0f} fps, {len(table)} boxes", flush=True)
 
 

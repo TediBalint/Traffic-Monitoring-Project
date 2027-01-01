@@ -17,12 +17,13 @@ from yolox.utils import ModelEMA
 
 from pipeline.benchmark import IMAGES as TRAINING_IMAGES
 from pipeline.benchmark import LABELS, MODELS
-from pipeline.dataset import CLASSES, EXCLUDED_TRACKS, build
+from pipeline.dataset import CLASSES, build, load_excluded_tracks
 from pipeline.dataset import OUTPUT as TRAINING_SET
 from pipeline.detect import YoloxDetector
 from pipeline.evaluate import average_precision, score_detections
 from pipeline.heldout import FRAMES, detect_saved
 from pipeline.heldout import OUTPUT as HELDOUT
+from pipeline.job import report
 from pipeline.labels import load_labels
 from pipeline.split import FPS
 from pipeline.student import create_student
@@ -49,11 +50,13 @@ class Validation:
         labels = load_labels(LABELS, FPS)
         labels = labels[labels.frame.isin(self.frames)].sort_values("frame", ignore_index=True)
         teacher = pd.read_parquet(HELDOUT / "val YOLOX-x both.parquet")
-        objects = build(labels, teacher, set(pd.read_csv(EXCLUDED_TRACKS).track_id))
+        objects = build(labels, teacher, load_excluded_tracks())
         not_an_object = objects.status.isin(["no label", "wrong label", "unused class"])
         self.ignored, self.labels = objects[not_an_object], objects[~not_an_object].reset_index(drop=True)
         vehicles = self.labels.groupby("type", observed=True).track_id.nunique()
         self.deciding = [name for name in CLASSES if vehicles.get(name, 0) >= MIN_VEHICLES]
+        if not self.deciding:
+            raise RuntimeError("Too few labelled vehicles in the validation part of this video to fine-tune on it")
 
     def score(self, weights: Path) -> dict[str, float]:
         """Return the average precision per class, and their mean over the classes with enough vehicles."""
@@ -95,11 +98,11 @@ def train_step(network: nn.Module, optimizer: torch.optim.Optimizer, scaler: tor
 
 
 def save(network: nn.Module, path: Path) -> None:
-    torch.save({"model": network.state_dict(), "classes": CLASSES}, path)
+    save_state(path, model=network.state_dict(), classes=CLASSES)
 
 
 def save_state(path: Path, **state) -> None:
-    """Save everything needed to continue; written to a second file first, so a stop halfway does no harm."""
+    """Save these values in one file; written to a second file first, so a stop halfway does no harm."""
     unfinished = path.with_suffix(".tmp")
     torch.save(state, unfinished)
     unfinished.replace(path)
@@ -115,6 +118,8 @@ def main() -> None:
     state_path = TRAINING_SET / f"{run}.state"
 
     data = TrainingData(pd.read_parquet(TRAINING_SET / "objects.parquet"), TRAINING_IMAGES, BATCH)
+    if not len(data):
+        raise RuntimeError("Too few labelled frames in this video to fine-tune on it")
     validation = Validation()
     network = create_student(MODELS / "yolox_m.pth", CLASSES).train()
     average = ModelEMA(network, AVERAGING)
@@ -141,6 +146,7 @@ def main() -> None:
                 group["lr"] = LEARNING_RATE * learning_rate(epoch - 1 + step / len(data))
             total += train_step(network, optimizer, scaler, images, targets)
             average.update(network)
+            report((epoch - 1 + (step + 1) / len(data)) / EPOCHS)
         losses = dict(zip(LOSSES, (total / (step + 1)).tolist()))
         if not math.isfinite(losses["loss"]):
             raise RuntimeError(f"Training diverged in epoch {epoch}")
